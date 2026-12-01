@@ -1,23 +1,47 @@
-from pathlib import Path
-
+import os
+import base64
+import hashlib
 from fastapi import FastAPI
-from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 
+app=FastAPI()
 
-BASE_DIR = Path(__file__).resolve().parent
-STATIC_DIR = BASE_DIR / "static"
+# Pydantic model for text input
+class TextInput(BaseModel):
+    """Model for receiving text data."""
+    text: str
 
+def generate(): return base64.b64encode(os.urandom(64)).decode('utf-8')
 
-app = FastAPI(title="FastAPI Static + API Demo")
-app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+@app.get('/')
+def welcome():
+    """
+    Welcome endpoint for RGONHER.
+    
+    Returns:
+        dict: A welcome message greeting RGONHER.
+    """
+    return {'message': 'Welcome to RGONHER!'}
 
+@app.post('/token')
+def token():
+    return {'token': generate()}
 
-@app.get("/", response_class=FileResponse)
-def root() -> FileResponse:
-    return FileResponse(STATIC_DIR / "index.html")
+@app.post('/checksum')
+def checksum(input_data: TextInput):
+    """
+    Calculate the SHA256 checksum of the provided text.
+    
+    This endpoint receives a text string, computes its SHA256 hash,
+    and returns the checksum in hexadecimal format.
+    
+    Args:
+        input_data (TextInput): Object containing the text field with the string to hash.
+    
+    Returns:
+        dict: A dictionary containing the computed checksum under the 'checksum' key.
+    """
+    text_checksum = hashlib.sha256(input_data.text.encode()).hexdigest()
+    return {'checksum': text_checksum}
 
-
-@app.get("/api/hello")
-def hello() -> dict[str, str]:
-    return {"message": "Hello from FastAPI!"}
+                                                               
